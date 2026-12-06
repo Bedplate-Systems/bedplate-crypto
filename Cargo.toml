@@ -1,6 +1,6 @@
 [workspace]
 members = [
-    "crates/bedplate-crypto", "crates/crypto-ffi", "crates/crypto-envelope", "cli",
+    "crates/bedplate-crypto", "crates/crypto-ffi", "crates/crypto-envelope", "crates/crypto-tls", "cli",
     "bindings/python", "bindings/typescript", "bindings/wasm",
 ]
 default-members = ["crates/bedplate-crypto", "crates/crypto-ffi", "cli"]

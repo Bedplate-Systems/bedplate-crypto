@@ -4,10 +4,10 @@ The Foundation source is under active development. The table records the checks 
 
 | Target | Toolchain | Coverage |
 | --- | --- | --- |
-| Windows x64 | Rust 1.97.1, MSVC 19.51, CMake 4.5 | Rust integration tests; C and C++17 shared and static consumers; CLI self-test; ML-DSA-65 interoperability with OpenSSL 3.5.7 |
+| Windows x64 | Rust 1.97.1, MSVC 19.51, CMake 4.5 | Rust and NIST ACVP integration tests; C and C++17 shared and static consumers; CLI self-test; hybrid TLS and ML-DSA-65 interoperability with OpenSSL 3.5.7; hybrid file encryption interoperability with age 1.4.0 |
 | Windows x64 | CPython 3.14 and Node.js 24 | Native wheel and addon tests, including ML-DSA-65 Rust CLI interoperability |
 | WASM on Windows x64 | Node.js 24 and headless Chrome | ML-KEM-768, ML-DSA-65, BLAKE3, and Node-hosted cross-provider ML-DSA interoperability |
-| Linux x64 and macOS ARM64 | GitHub-hosted CI | Rust, C and C++ passed at `30d20d1`; language packages require separate CI evidence |
+| Linux x64 and macOS ARM64 | GitHub-hosted CI | Rust, C, C++, Python and Node.js pipelines passed at `b3f0c13` |
 | Windows ARM64, Linux ARM64, macOS x64, Android, iOS and WASI | — | Platform verification pending |
 
-The [roadmap](roadmap.md) tracks additional SDKs, platform key stores, TLS integration and provider expansion.
+The [roadmap](roadmap.md) tracks additional SDKs, platform key stores and provider expansion.

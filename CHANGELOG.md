@@ -8,3 +8,4 @@
 - Python abi3 and Node.js native SDKs for ML-KEM-768 and ML-DSA-65.
 - Experimental portable RustCrypto PQ SDK for WASM, with streaming BLAKE3.
 - Hybrid age v1 file encryption, atomic authenticated destination writes and recipient rotation.
+- Strict rustls hybrid TLS 1.3 profiles with certificate validation and mTLS, and selected NIST ACVP tests for the six lattice parameter sets.
