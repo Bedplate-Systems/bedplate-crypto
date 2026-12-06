@@ -1,5 +1,5 @@
 if(WIN32)
-    set(BP_NATIVE_LIBRARIES advapi32 bcrypt crypt32 kernel32 ntdll userenv ws2_32 dbghelp)
+    set(BP_NATIVE_LIBRARIES advapi32 bcrypt crypt32 kernel32 ntdll userenv ws2_32 dbghelp synchronization)
 elseif(APPLE)
     find_library(BP_SECURITY Security REQUIRED)
     find_library(BP_CORE_FOUNDATION CoreFoundation REQUIRED)
