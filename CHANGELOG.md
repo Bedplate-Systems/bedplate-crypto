@@ -7,3 +7,4 @@
 - CLI hashing, discovery, key generation, signing, verification, completions and self-tests.
 - Python abi3 and Node.js native SDKs for ML-KEM-768 and ML-DSA-65.
 - Experimental portable RustCrypto PQ SDK for WASM, with streaming BLAKE3.
+- Hybrid age v1 file encryption, atomic authenticated destination writes and recipient rotation.

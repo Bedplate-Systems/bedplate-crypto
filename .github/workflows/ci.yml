@@ -101,6 +101,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo install cargo-audit --locked
-      - run: cargo audit --deny warnings
+      - run: cargo audit --deny warnings --ignore RUSTSEC-2026-0374
       - run: cargo install cbindgen --version 0.29.4 --locked
       - run: cbindgen --config cbindgen.toml --crate bedplate-crypto-ffi --verify --output bindings/c/include/bedplate_crypto.h

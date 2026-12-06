@@ -1,4 +1,5 @@
 use bedplate_crypto::{Error, aead, hash, kem, provider, sign};
+use bedplate_crypto_envelope as envelope;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use serde_json::json;
 use std::fs::File;
@@ -62,6 +63,32 @@ enum Command {
         #[arg(long)]
         signature: PathBuf,
     },
+    /// Encrypts a file with the hybrid age profile.
+    Encrypt {
+        input: PathBuf,
+        #[arg(long, required = true)]
+        recipient: Vec<PathBuf>,
+        #[arg(long)]
+        output: PathBuf,
+    },
+    /// Commits a decrypted file after authenticating the complete envelope.
+    Decrypt {
+        input: PathBuf,
+        #[arg(long)]
+        identity: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+    },
+    /// Re-encrypts an age file to a new recipient set.
+    Rotate {
+        input: PathBuf,
+        #[arg(long)]
+        identity: PathBuf,
+        #[arg(long, required = true)]
+        recipient: Vec<PathBuf>,
+        #[arg(long)]
+        output: PathBuf,
+    },
     Doctor,
     SelfTest,
     Completions {
@@ -93,6 +120,8 @@ enum KeyAlgorithm {
     MlKem768,
     #[value(name = "ml-dsa-65")]
     MlDsa65,
+    #[value(name = "age-pq")]
+    AgePq,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -166,25 +195,61 @@ fn keygen(
     if public == secret || public == Path::new("-") || secret == Path::new("-") {
         return Err("key outputs must be distinct file paths".into());
     }
-    let (pk, sk) = match alg {
+    let (public_file, secret_file) = match alg {
         KeyAlgorithm::MlKem768 => {
             let keys = kem::MlKem768::generate_keypair()?;
-            (keys.public_key().to_bytes()?, keys.secret_key().export()?)
+            (
+                stage(public, &keys.public_key().to_bytes()?)?,
+                stage(secret, keys.secret_key().export()?.expose_secret())?,
+            )
         }
         KeyAlgorithm::MlDsa65 => {
             let keys = sign::MlDsa65::generate_keypair()?;
             (
-                keys.public_key().as_bytes().to_vec(),
-                keys.secret_key().export_pkcs8()?,
+                stage(public, keys.public_key().as_bytes())?,
+                stage(secret, keys.secret_key().export_pkcs8()?.expose_secret())?,
+            )
+        }
+        KeyAlgorithm::AgePq => {
+            let identity = envelope::Identity::generate()?;
+            (
+                stage(public, identity.recipient().as_bytes())?,
+                stage(secret, identity.export().as_bytes())?,
             )
         }
     };
-    let public_file = stage(public, &pk)?;
-    let secret_file = stage(secret, sk.expose_secret())?;
     // Only public material can remain if the second destination races another writer.
     public_file.persist_noclobber(public).map_err(|e| e.error)?;
     secret_file.persist_noclobber(secret).map_err(|e| e.error)?;
     Ok(())
+}
+
+fn recipient_files(
+    paths: &[PathBuf],
+) -> Result<Vec<envelope::Recipient>, Box<dyn std::error::Error>> {
+    if paths.len() > 128 {
+        return Err("at most 128 recipient files are permitted".into());
+    }
+    paths
+        .iter()
+        .map(|path| {
+            if path == Path::new("-") {
+                return Err("recipient must be a file path".into());
+            }
+            let data = bounded(path, 4096)?;
+            Ok(std::str::from_utf8(&data)?.trim().parse()?)
+        })
+        .collect()
+}
+
+fn identity_file(path: &Path) -> Result<envelope::Identity, Box<dyn std::error::Error>> {
+    if path == Path::new("-") {
+        return Err("identity must be a file path".into());
+    }
+    let data = bounded(path, 256)?;
+    Ok(envelope::Identity::import(
+        std::str::from_utf8(&data)?.trim(),
+    )?)
 }
 
 fn self_test() -> bedplate_crypto::Result<()> {
@@ -301,6 +366,57 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let sig = sign::Signature::from_bytes(&bounded(&signature, 3309)?)?;
             sign::MlDsa65::verify(&pk, &bounded(&path, sign::MAX_MESSAGE_LEN)?, &sig)?;
             (json!({"status": "verified"}), "Signature verified".into())
+        }
+        Command::Encrypt {
+            input: path,
+            recipient,
+            output,
+        } => {
+            let recipients = recipient_files(&recipient)?;
+            if output == Path::new("-") {
+                if cli.json {
+                    return Err("JSON cannot share stdout with ciphertext output".into());
+                }
+                envelope::encrypt(input(&path)?, io::stdout().lock(), &recipients)?;
+                return Ok(());
+            }
+            envelope::encrypt_file(input(&path)?, &output, &recipients)?;
+            (
+                json!({"status": "encrypted"}),
+                "Encrypted file written".into(),
+            )
+        }
+        Command::Decrypt {
+            input: path,
+            identity,
+            output,
+        } => {
+            if output == Path::new("-") {
+                return Err("decryption requires a local output path".into());
+            }
+            let identity = identity_file(&identity)?;
+            envelope::decrypt_file(input(&path)?, &output, &identity)?;
+            (
+                json!({"status": "decrypted"}),
+                "Decrypted file written".into(),
+            )
+        }
+        Command::Rotate {
+            input: path,
+            identity,
+            recipient,
+            output,
+        } => {
+            if output == Path::new("-") {
+                return Err("rotation requires a local output path".into());
+            }
+            let identity = identity_file(&identity)?;
+            let recipients = recipient_files(&recipient)?;
+            envelope::rotate_file(input(&path)?, &output, &identity, &recipients)?;
+            (
+                json!({"status": "rotated"}),
+                "Rotated ciphertext written".into(),
+            )
         }
         Command::Doctor | Command::SelfTest => {
             self_test()?;

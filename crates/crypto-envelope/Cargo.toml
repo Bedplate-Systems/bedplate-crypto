@@ -1,0 +1,13 @@
+[package]
+name = "bedplate-crypto-envelope"
+description = "Streaming, authenticated age file envelopes"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.87"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+age = { version = "0.13.0", default-features = false }
+tempfile = "3"
+zeroize.workspace = true

@@ -2,12 +2,13 @@
 name = "bpcrypto"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.87"
 license.workspace = true
 repository.workspace = true
 
 [dependencies]
 bedplate-crypto = { workspace = true, features = ["aws-lc"] }
+bedplate-crypto-envelope = { path = "../crates/crypto-envelope", version = "0.1.0" }
 clap = { version = "4.5", features = ["derive"] }
 clap_complete = "4.5"
 hex = "0.4"

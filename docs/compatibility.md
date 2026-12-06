@@ -10,4 +10,4 @@ The Foundation source is under active development. The table records the checks 
 | Linux x64 and macOS ARM64 | GitHub-hosted CI | Rust, C and C++ passed at `30d20d1`; language packages require separate CI evidence |
 | Windows ARM64, Linux ARM64, macOS x64, Android, iOS and WASI | — | Platform verification pending |
 
-Additional SDKs, file envelopes, platform key stores, TLS integration and alternate PQ providers are tracked in the [roadmap](roadmap.md).
+The [roadmap](roadmap.md) tracks additional SDKs, platform key stores, TLS integration and provider expansion.

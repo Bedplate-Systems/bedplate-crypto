@@ -24,6 +24,7 @@ Use ML-KEM-768 for key establishment inside a protocol that authenticates its tr
 - [Node.js and TypeScript SDK](bindings/typescript/README.md)
 - [Browser and Node.js WASM SDK](bindings/wasm/README.md)
 - [CLI reference](docs/cli.md)
+- [File encryption and key rotation](docs/file-encryption.md)
 - [Architecture and providers](ARCHITECTURE.md)
 - [Threat model](docs/threat-model.md)
 - [Roadmap](docs/roadmap.md)
