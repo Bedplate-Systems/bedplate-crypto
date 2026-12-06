@@ -1,0 +1,14 @@
+[package]
+name = "bedplate-crypto-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "bedplate_crypto_ffi"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+bedplate-crypto = { workspace = true, features = ["aws-lc"] }

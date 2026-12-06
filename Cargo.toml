@@ -1,0 +1,15 @@
+[workspace]
+members = ["crates/bedplate-crypto", "crates/crypto-ffi", "cli"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Bedplate-Systems/bedplate-crypto"
+
+[workspace.dependencies]
+bedplate-crypto = { path = "crates/bedplate-crypto", version = "0.1.0", default-features = false }
+aws-lc-rs = "1.18.1"
+zeroize = "1.9"

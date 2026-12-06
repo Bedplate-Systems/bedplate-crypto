@@ -1,0 +1,8 @@
+language = "C"
+include_guard = "BEDPLATE_CRYPTO_H"
+cpp_compat = true
+usize_is_size_t = true
+documentation_style = "c99"
+style = "type"
+[export]
+item_types = ["constants", "opaque", "typedefs", "functions"]
