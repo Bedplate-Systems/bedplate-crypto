@@ -1,0 +1,23 @@
+[package]
+name = "bedplate-crypto-node"
+description = "Node.js native bindings for Bedplate Crypto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+bedplate-crypto = { workspace = true, features = ["aws-lc"] }
+napi = { version = "3.4", default-features = false, features = ["napi6"] }
+napi-derive = "3.3"
+zeroize.workspace = true
+
+[build-dependencies]
+napi-build = "2.2"

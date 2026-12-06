@@ -20,6 +20,9 @@ Use ML-KEM-768 for key establishment inside a protocol that authenticates its tr
 
 - [Rust example](crates/bedplate-crypto/examples/foundation.rs)
 - [C and C++ installation and usage](docs/native-sdk.md)
+- [Python SDK](bindings/python/README.md)
+- [Node.js and TypeScript SDK](bindings/typescript/README.md)
+- [Browser and Node.js WASM SDK](bindings/wasm/README.md)
 - [CLI reference](docs/cli.md)
 - [Architecture and providers](ARCHITECTURE.md)
 - [Threat model](docs/threat-model.md)

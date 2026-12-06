@@ -75,4 +75,9 @@ impl<P, S> KeyPair<P, S> {
     pub fn secret_key(&self) -> &S {
         &self.secret
     }
+
+    /// Transfers the two typed keys without cloning private key material.
+    pub fn into_parts(self) -> (P, S) {
+        (self.public, self.secret)
+    }
 }

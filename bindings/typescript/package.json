@@ -1,0 +1,21 @@
+{
+  "name": "@bedplate/crypto",
+  "version": "0.1.0",
+  "description": "Native post-quantum cryptographic primitives for Node.js",
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/Bedplate-Systems/bedplate-crypto",
+  "main": "./index.cjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./index.d.mts", "default": "./index.mjs" },
+      "require": { "types": "./index.d.cts", "default": "./index.cjs" }
+    }
+  },
+  "files": ["bedplate_crypto.node", "index.cjs", "index.mjs", "index.d.ts", "index.d.mts", "index.d.cts", "README.md"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs",
+    "prepack": "npm run build"
+  }
+}

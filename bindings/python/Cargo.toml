@@ -1,0 +1,17 @@
+[package]
+name = "bedplate-crypto-python"
+description = "Python SDK for Bedplate Crypto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+bedplate-crypto = { workspace = true, features = ["aws-lc"] }
+pyo3 = { version = "0.30.1", features = ["abi3-py310"] }

@@ -2,3 +2,7 @@
 /build/
 /install/
 **/__pycache__/
+/bindings/typescript/bedplate_crypto.node
+/bindings/typescript/index.d.mts
+/bindings/typescript/index.d.cts
+**/*.tgz

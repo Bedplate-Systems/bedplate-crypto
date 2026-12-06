@@ -1,0 +1,18 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "bedplate-crypto"
+version = "0.1.0"
+description = "Native post-quantum cryptographic primitives for Python"
+requires-python = ">=3.10"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+
+[project.urls]
+Repository = "https://github.com/Bedplate-Systems/bedplate-crypto"
+
+[tool.maturin]
+python-source = "python"
+module-name = "bedplate_crypto._native"

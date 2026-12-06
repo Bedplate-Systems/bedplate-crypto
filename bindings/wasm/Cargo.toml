@@ -1,0 +1,19 @@
+[package]
+name = "bedplate-crypto-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.87"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bedplate-crypto.workspace = true
+getrandom = { version = "0.4.3", features = ["sys_rng", "wasm_js"] }
+ml-kem = { version = "0.3.4", features = ["hazmat", "zeroize"] }
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+wasm-bindgen = "=0.2.129"
+zeroize.workspace = true
