@@ -96,6 +96,105 @@ jobs:
           name: wasm-sdk
           path: target/wasm-browser
           if-no-files-found: error
+  openssl:
+    runs-on: ubuntu-24.04
+    env:
+      OPENSSL_STATIC: "1"
+      OPENSSL_VERSION: "3.5.10"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build patched OpenSSL LTS
+        run: |
+          mkdir -p target/openssl
+          cd target/openssl
+          archive="openssl-$OPENSSL_VERSION.tar.gz"
+          curl --fail --location --silent --show-error \
+            "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/$archive" -o "$archive"
+          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  $archive" | sha256sum --check
+          tar -xf "$archive"
+          cd "openssl-$OPENSSL_VERSION"
+          ./Configure no-shared no-tests --prefix="$RUNNER_TEMP/openssl-lts" --libdir=lib
+          make -j"$(nproc)"
+          make install_sw
+          echo "OPENSSL_DIR=$RUNNER_TEMP/openssl-lts" >> "$GITHUB_ENV"
+      - run: cargo clippy --locked -p bedplate-crypto-provider-openssl --features openssl --all-targets -- -D warnings
+      - run: cargo test --locked -p bedplate-crypto-provider-openssl --features openssl
+      - run: cargo build --locked -p bedplate-crypto-tls --example connect
+      - run: cargo build --locked -p bpcrypto
+      - run: python3 tests/interoperability/openssl_mldsa.py target/debug/bpcrypto "$OPENSSL_DIR/bin/openssl"
+      - run: python3 tests/interoperability/openssl_tls.py target/debug/examples/connect "$OPENSSL_DIR/bin/openssl"
+  native-language-sdks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bindings/go/go.mod
+          cache: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: |
+          cargo build --locked -p bedplate-crypto-ffi -p bpcrypto
+          echo "CGO_CFLAGS=-I$PWD/bindings/c/include" >> "$GITHUB_ENV"
+          echo "CGO_LDFLAGS=-L$PWD/target/debug" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$PWD/target/debug" >> "$GITHUB_ENV"
+          echo "BPCRYPTO_BIN=$PWD/target/debug/bpcrypto" >> "$GITHUB_ENV"
+      - working-directory: bindings/go
+        run: |
+          go vet ./...
+          go test -race -v ./...
+      - run: dotnet run --project bindings/dotnet/tests
+      - run: dotnet pack bindings/dotnet/Bedplate.Crypto -c Release -o target/nuget
+      - name: Test JNI and Kotlin
+        run: |
+          cmake -S . -B build/native -DBUILD_TESTING=OFF
+          cmake --build build/native
+          cmake --install build/native --prefix "$PWD/install"
+          cmake -S bindings/java -B build/jvm -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$PWD/install"
+          cmake --build build/jvm
+          ctest --test-dir build/jvm --output-on-failure
+          curl -fsSL "https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip" -o target/kotlin.zip
+          unzip -q target/kotlin.zip -d target/kotlin
+          target/kotlin/kotlinc/bin/kotlinc -cp build/jvm/bedplate-crypto-0.1.0.jar \
+            bindings/java/kotlin/src/main/kotlin -d build/jvm/bedplate-crypto-kotlin.jar
+          jars="build/jvm/bedplate-crypto-0.1.0.jar:build/jvm/bedplate-crypto-kotlin.jar"
+          target/kotlin/kotlinc/bin/kotlinc -cp "$jars" bindings/java/kotlin/src/test/Smoke.kt \
+            -include-runtime -d build/jvm/kotlin-tests.jar
+          java --enable-native-access=ALL-UNNAMED -Djava.library.path=build/jvm \
+            -cp "$jars:build/jvm/kotlin-tests.jar" SmokeKt
+      - name: Test Zig
+        run: |
+          curl -fsSL https://ziglang.org/download/index.json -o target/zig-index.json
+          url="$(jq -er '."0.15.2"."x86_64-linux".tarball' target/zig-index.json)"
+          sha="$(jq -er '."0.15.2"."x86_64-linux".shasum' target/zig-index.json)"
+          curl -fsSL "$url" -o target/zig.tar.xz
+          echo "$sha  target/zig.tar.xz" | sha256sum --check
+          tar -xf target/zig.tar.xz -C target
+          zig="$PWD/target/zig-x86_64-linux-0.15.2/zig"
+          cd bindings/zig
+          "$zig" build test --summary all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-language-packages
+          path: |
+            target/nuget/*.nupkg
+            build/jvm/bedplate-crypto*.jar
+            build/jvm/libbedplate_crypto_jni.so
+          if-no-files-found: error
+  swift:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --locked -p bedplate-crypto-ffi -p bpcrypto
+      - run: |
+          export BPCRYPTO_BIN="$PWD/target/debug/bpcrypto"
+          swift test --package-path bindings/swift -Xcc "-I$PWD/bindings/c/include" \
+            -Xlinker "-L$PWD/target/debug" -Xlinker -rpath -Xlinker "$PWD/target/debug"
   audit:
     runs-on: ubuntu-24.04
     steps:
@@ -104,3 +203,10 @@ jobs:
       - run: cargo audit --deny warnings --ignore RUSTSEC-2026-0374
       - run: cargo install cbindgen --version 0.29.4 --locked
       - run: cbindgen --config cbindgen.toml --crate bedplate-crypto-ffi --verify --output bindings/c/include/bedplate_crypto.h
+  fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo install cargo-fuzz --locked
+      - run: cargo +nightly fuzz run public_inputs -- -max_total_time=30 -max_len=6000

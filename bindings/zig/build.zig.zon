@@ -1,0 +1,7 @@
+.{
+    .name = .bedplate_crypto,
+    .version = "0.1.0",
+    .fingerprint = 0x82cd6022dbf5fecb,
+    .minimum_zig_version = "0.15.2",
+    .paths = .{ "build.zig", "build.zig.zon", "src", "tests", "README.md" },
+}

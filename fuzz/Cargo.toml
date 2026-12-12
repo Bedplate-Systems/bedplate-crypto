@@ -1,0 +1,23 @@
+[package]
+name = "bedplate-crypto-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+bedplate-crypto = { path = "../crates/bedplate-crypto", default-features = false, features = ["aws-lc"] }
+bedplate-crypto-ffi = { path = "../crates/crypto-ffi" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "public_inputs"
+path = "fuzz_targets/public_inputs.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

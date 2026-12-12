@@ -1,0 +1,49 @@
+name: Build signed release candidates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-candidate:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cargo build --locked --release -p bpcrypto
+          cargo test --locked --workspace
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+          cmake --install build --prefix "$PWD/target/release-stage"
+          install -D -m 755 target/release/bpcrypto target/release-stage/bin/bpcrypto
+          install -m 644 LICENSE-MIT LICENSE-APACHE target/release-stage
+          mkdir -p target/release-artifacts
+          tar -C target/release-stage -czf target/release-artifacts/bedplate-crypto-linux-x64.tar.gz .
+      - uses: anchore/sbom-action@v0
+        with:
+          path: "."
+          format: spdx-json
+          output-file: target/release-artifacts/bedplate-crypto.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: target/release-artifacts/bedplate-crypto-linux-x64.tar.gz
+      - uses: sigstore/cosign-installer@v3
+      - run: |
+          archive=target/release-artifacts/bedplate-crypto-linux-x64.tar.gz
+          cosign sign-blob --yes --bundle "$archive.sigstore.json" "$archive"
+          cd target/release-artifacts
+          sha256sum ./*.tar.gz ./*.spdx.json ./*.sigstore.json > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-linux-x64-candidate
+          path: target/release-artifacts/
+          if-no-files-found: error

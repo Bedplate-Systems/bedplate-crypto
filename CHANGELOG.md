@@ -12,3 +12,5 @@
 - Typed X25519, Ed25519, NIST P-256/P-384 agreement and signatures, XChaCha20-Poly1305 and PBKDF2 compatibility.
 - User-scoped Windows DPAPI key storage and an opt-in OpenSSL provider for FIPS 203/204/205 and hybrid TLS.
 - Go and .NET SDKs via the native C ABI.
+- Java JNI, Kotlin JVM, Swift Package and Zig wrappers for the native ABI.
+- Runtime CLI measurements, Criterion benchmarks, property tests, and a public-input fuzz target.

@@ -1,0 +1,5 @@
+module CBedplateCrypto [system] {
+    header "shim.h"
+    link "bedplate_crypto_ffi"
+    export *
+}

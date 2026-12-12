@@ -8,3 +8,9 @@
 **/*.tgz
 /bindings/dotnet/**/bin/
 /bindings/dotnet/**/obj/
+/bindings/zig/.zig-cache/
+/bindings/zig/zig-out/
+/bindings/swift/.build/
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
