@@ -9,3 +9,6 @@
 - Experimental portable RustCrypto PQ SDK for WASM, with streaming BLAKE3.
 - Hybrid age v1 file encryption, atomic authenticated destination writes and recipient rotation.
 - Strict rustls hybrid TLS 1.3 profiles with certificate validation and mTLS, and selected NIST ACVP tests for the six lattice parameter sets.
+- Typed X25519, Ed25519, NIST P-256/P-384 agreement and signatures, XChaCha20-Poly1305 and PBKDF2 compatibility.
+- User-scoped Windows DPAPI key storage and an opt-in OpenSSL provider for FIPS 203/204/205 and hybrid TLS.
+- Go and .NET SDKs via the native C ABI.

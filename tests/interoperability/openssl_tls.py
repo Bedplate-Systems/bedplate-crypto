@@ -1,5 +1,6 @@
 """Check both rustls hybrid profiles against OpenSSL 3.5+ on loopback."""
 from pathlib import Path
+import os
 import socket
 import subprocess
 import sys
@@ -10,8 +11,14 @@ probe = str(Path(sys.argv[1]).resolve())
 openssl = sys.argv[2] if len(sys.argv) > 2 else "openssl"
 
 with tempfile.TemporaryDirectory() as work:
+    config = Path(work, "test.cnf")
+    config.write_text("[req]\ndistinguished_name = request_dn\n[request_dn]\n")
+    env = {**os.environ, "OPENSSL_CONF": str(config)}
+
     def run(*args):
-        subprocess.run([openssl, *args], cwd=work, check=True, capture_output=True)
+        result = subprocess.run([openssl, *args], cwd=work, env=env, capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(f"OpenSSL {args[0]} failed: {result.stderr}")
 
     run("req", "-new", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
         "-noenc", "-keyout", "ca.key", "-out", "ca.pem", "-subj", "/CN=Bedplate test CA",
@@ -34,7 +41,7 @@ with tempfile.TemporaryDirectory() as work:
         with subprocess.Popen(
             [openssl, "s_server", "-accept", address, "-cert", "server.pem", "-key", "server.key",
              "-groups", group, "-tls1_3", "-quiet", "-www"],
-            cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            cwd=work, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
         ) as server:
             try:
                 for _ in range(50):

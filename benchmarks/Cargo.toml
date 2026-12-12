@@ -1,0 +1,18 @@
+[package]
+name = "bedplate-crypto-benchmarks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bench]]
+name = "operations"
+path = "operations.rs"
+harness = false
+
+[dev-dependencies]
+bedplate-crypto = { workspace = true, features = ["aws-lc"] }
+bedplate-crypto-ffi = { path = "../crates/crypto-ffi" }
+criterion = { version = "0.7", default-features = false, features = ["cargo_bench_support"] }

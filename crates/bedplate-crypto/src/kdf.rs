@@ -2,6 +2,42 @@
 use crate::{Error, Result, SecretBytes};
 use zeroize::Zeroizing;
 
+#[cfg(feature = "aws-lc")]
+/// Derives legacy PBKDF2-HMAC-SHA-2 output with explicit parameters.
+///
+/// The compatibility API accepts at most ten million iterations and 1024 output
+/// bytes. Apply your protocol's minimum cost and use a unique salt. For new
+/// password applications use [argon2id_v1].
+pub fn pbkdf2(
+    digest: Sha2,
+    iterations: std::num::NonZeroU32,
+    salt: &[u8],
+    password: &[u8],
+    len: usize,
+) -> Result<SecretBytes> {
+    use aws_lc_rs::pbkdf2 as backend;
+    if len == 0
+        || len > 1024
+        || iterations.get() > 10_000_000
+        || salt.len() > 1024 * 1024
+        || password.len() > 1024 * 1024
+    {
+        return Err(Error::InvalidLength);
+    }
+    let algorithm = match digest {
+        Sha2::Sha256 => backend::PBKDF2_HMAC_SHA256,
+        Sha2::Sha384 => backend::PBKDF2_HMAC_SHA384,
+        Sha2::Sha512 => backend::PBKDF2_HMAC_SHA512,
+    };
+    let mut output = Zeroizing::new(vec![0; len]);
+    // The pinned provider's public derivation API panics on backend failure.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        backend::derive(algorithm, iterations, salt, password, &mut output);
+    }))
+    .map_err(|_| Error::Provider)?;
+    Ok(SecretBytes(output))
+}
+
 /// Derives a 32-byte key using Argon2id v19, 64 MiB, 3 passes and 4 lanes.
 /// Supply a unique, random 16-byte salt per password record.
 pub fn argon2id_v1(password: &[u8], salt: &[u8; 16]) -> Result<SecretBytes> {

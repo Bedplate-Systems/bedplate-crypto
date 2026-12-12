@@ -91,6 +91,11 @@ enum Command {
     },
     Doctor,
     SelfTest,
+    /// Measures native operations on this host.
+    Benchmark {
+        #[arg(long, default_value_t = 1000, value_parser = clap::value_parser!(u32).range(1..=100_000))]
+        iterations: u32,
+    },
     Completions {
         shell: clap_complete::Shell,
     },
@@ -275,6 +280,80 @@ fn self_test() -> bedplate_crypto::Result<()> {
     Ok(())
 }
 
+fn benchmark(iterations: u32) -> bedplate_crypto::Result<(serde_json::Value, String)> {
+    use std::{hint::black_box, time::Instant};
+
+    fn measure<T>(
+        count: u32,
+        mut operation: impl FnMut() -> bedplate_crypto::Result<T>,
+    ) -> bedplate_crypto::Result<f64> {
+        let started = Instant::now();
+        for _ in 0..count {
+            black_box(operation()?);
+        }
+        Ok(started.elapsed().as_secs_f64() * 1e9 / f64::from(count))
+    }
+
+    let kem = kem::MlKem768::generate_keypair()?;
+    let (ciphertext, _) = kem::MlKem768::encapsulate(kem.public_key())?;
+    let signing = sign::MlDsa65::generate_keypair()?;
+    let message = [0x42; 1024];
+    let signature = sign::MlDsa65::sign(signing.secret_key(), &message)?;
+    let timings = [
+        (
+            "ml-kem-768 keygen",
+            measure(iterations, kem::MlKem768::generate_keypair)?,
+        ),
+        (
+            "ml-kem-768 encapsulate",
+            measure(iterations, || kem::MlKem768::encapsulate(kem.public_key()))?,
+        ),
+        (
+            "ml-kem-768 decapsulate",
+            measure(iterations, || {
+                kem::MlKem768::decapsulate(kem.secret_key(), &ciphertext)
+            })?,
+        ),
+        (
+            "ml-dsa-65 keygen",
+            measure(iterations, sign::MlDsa65::generate_keypair)?,
+        ),
+        (
+            "ml-dsa-65 sign (1 KiB)",
+            measure(iterations, || {
+                sign::MlDsa65::sign(signing.secret_key(), &message)
+            })?,
+        ),
+        (
+            "ml-dsa-65 verify (1 KiB)",
+            measure(iterations, || {
+                sign::MlDsa65::verify(signing.public_key(), &message, &signature)
+            })?,
+        ),
+    ];
+    let metrics: Vec<_> = timings
+        .iter()
+        .map(|(op, ns)| json!({"operation": op, "mean_ns": ns}))
+        .collect();
+    let display = timings
+        .iter()
+        .map(|(op, ns)| format!("{op:<28}  {ns:12.0} ns/op"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let value = json!({
+        "provider": "aws-lc",
+        "iterations": iterations,
+        "timings": metrics,
+        "sizes_bytes": {
+            "ml_kem_768_public_key": kem.public_key().to_bytes()?.len(),
+            "ml_kem_768_ciphertext": ciphertext.as_bytes().len(),
+            "ml_dsa_65_public_key": signing.public_key().as_bytes().len(),
+            "ml_dsa_65_signature": signature.as_bytes().len(),
+        }
+    });
+    Ok((value, display))
+}
+
 fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
     let providers = provider::available();
     let (value, display) = match cli.command {
@@ -425,6 +504,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 "Cryptographic self-test passed".into(),
             )
         }
+        Command::Benchmark { iterations } => benchmark(iterations)?,
         Command::Completions { shell } => {
             clap_complete::generate(shell, &mut Cli::command(), "bpcrypto", &mut io::stdout());
             return Ok(());

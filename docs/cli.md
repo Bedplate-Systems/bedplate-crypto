@@ -15,6 +15,7 @@ bpcrypto encrypt archive.tar --recipient recipient.txt --output archive.tar.age
 bpcrypto decrypt archive.tar.age --identity identity.txt --output restored.tar
 bpcrypto doctor
 bpcrypto self-test
+bpcrypto benchmark --iterations 1000 --json
 bpcrypto completions bash
 ```
 

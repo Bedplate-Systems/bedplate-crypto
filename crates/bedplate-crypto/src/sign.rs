@@ -1,6 +1,9 @@
-//! Pure FIPS 204 signatures with the empty context supported by AWS-LC.
+//! Pure FIPS 204 signatures with empty context, and classical signatures.
+#[path = "sign_classical.rs"]
+pub mod classical;
 use crate::{Error, KeyPair, Result, SecretBytes};
 use aws_lc_rs::signature::{self, KeyPair as _, PqdsaKeyPair};
+pub use classical::{EcdsaP256, EcdsaP384, Ed25519};
 use std::marker::PhantomData;
 
 /// Maximum length accepted by the one-shot signing API.

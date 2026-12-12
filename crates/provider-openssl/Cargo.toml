@@ -1,0 +1,23 @@
+[package]
+name = "bedplate-crypto-provider-openssl"
+description = "OpenSSL EVP provider for post-quantum primitives"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+openssl = ["dep:openssl", "dep:openssl-sys", "dep:foreign-types", "dep:der"]
+
+[dependencies]
+foreign-types = { version = "0.3.2", optional = true }
+der = { version = "0.8", optional = true }
+openssl = { version = "0.10.82", optional = true }
+openssl-sys = { version = "0.9.118", optional = true }
+zeroize.workspace = true
+
+[dev-dependencies]
+bedplate-crypto = { workspace = true, features = ["aws-lc"] }
+rcgen = { version = "0.14.11", default-features = false, features = ["aws_lc_rs"] }

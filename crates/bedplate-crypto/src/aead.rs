@@ -6,6 +6,12 @@ use crate::{Error, Result, SecretBytes};
 use aws_lc_rs::{aead, rand};
 use zeroize::Zeroizing;
 
+#[cfg(feature = "xchacha20")]
+#[path = "aead_xchacha.rs"]
+mod xchacha;
+#[cfg(feature = "xchacha20")]
+pub use xchacha::{XChaCha20Poly1305, XChaChaOpener, XChaChaSealer};
+
 /// Maximum plaintext and associated data length, individually.
 pub const MAX_INPUT_LEN: usize = 64 * 1024 * 1024;
 
