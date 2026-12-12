@@ -24,3 +24,10 @@ Use a private directory for key generation. On Windows the directory ACL protect
 Sign and verify support content of up to 64 MiB. Only one input per command may use stdin (`-`). Signatures can be written as binary to stdout with `--output -`. `--json` produces machine-readable operation results or errors. Exit codes are 0 for success, 1 for I/O or library errors, 2 for CLI usage errors, and 3 for signature authentication failure. `--color never` disables color in text errors.
 
 See [file encryption and rotation](file-encryption.md) for age recipient keys, identity handling and streaming file behavior.
+
+Build `bpcrypto` with `cargo build --locked -p bpcrypto --features openssl` to enable standardized SHA-512 HashML-DSA-65 for large files and streams. Both commands require the same protocol context. `sign-stream` uses an unencrypted PKCS#8 private key file. `verify-stream` uses the raw public key.
+
+```sh
+bpcrypto sign-stream archive.tar --key signing.der --output archive.sig --context package-v1
+bpcrypto verify-stream archive.tar --key verification.raw --signature archive.sig --context package-v1
+```

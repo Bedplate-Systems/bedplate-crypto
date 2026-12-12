@@ -1,15 +1,17 @@
 use crate::{Error, Result, evp};
 use der::Decode as _;
+use openssl::hash::{Hasher, MessageDigest};
+use openssl::md_ctx::MdCtx;
 use openssl::pkey::{KeyType, PKey, Private, Public};
-use openssl::sign::{Signer, Verifier};
 use std::ffi::CStr;
+use std::io::{self, Read};
 use zeroize::Zeroizing;
 
 const MAX_MESSAGE: usize = 64 * 1024 * 1024;
 const MAX_DER: usize = 8192;
 const MAX_SIGNATURE: usize = 49_856;
 
-/// An OpenSSL signature parameter set operating in pure mode with empty context.
+/// An OpenSSL signature parameter set with pure and SHA-512 prehash modes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SignatureAlgorithm {
     /// ML-DSA-44.
@@ -159,25 +161,142 @@ impl SigningKey {
 
     /// Signs a message of at most 64 MiB with pure mode and an empty context.
     pub fn sign(&self, message: &[u8]) -> Result<Vec<u8>> {
-        if message.len() > MAX_MESSAGE {
-            return Err(Error::InvalidLength);
+        self.sign_with_context(message, &[])
+    }
+
+    /// Signs a bounded one-shot message with a FIPS context of up to 255 bytes.
+    pub fn sign_with_context(&self, message: &[u8], context: &[u8]) -> Result<Vec<u8>> {
+        self.sign_encoded(message, Some(context))
+    }
+
+    /// Signs a stream in HashML-DSA or HashSLH-DSA mode using SHA-512.
+    ///
+    /// Use the same algorithm, prehash mode and context when verifying.
+    /// Read errors produce an error without a signature.
+    pub fn sign_read_sha512(&self, input: impl Read, context: &[u8]) -> Result<Vec<u8>> {
+        self.sign_encoded(&hash_message(input, context)?, None)
+    }
+
+    fn sign_encoded(&self, message: &[u8], context: Option<&[u8]>) -> Result<Vec<u8>> {
+        check_lengths(message, context, 0)?;
+        let mut operation = MdCtx::new().map_err(|_| Error::Provider)?;
+        let native = operation
+            .digest_sign_init(None, &self.0)
+            .map_err(|_| Error::Provider)?;
+        configure_encoding(native, context)?;
+        let size = operation
+            .digest_sign(message, None)
+            .map_err(|_| Error::Provider)?;
+        if size == 0 || size > MAX_SIGNATURE {
+            return Err(Error::Provider);
         }
-        Signer::new_without_digest(&self.0)
-            .and_then(|mut signer| signer.sign_oneshot_to_vec(message))
-            .map_err(|_| Error::Provider)
+        let mut signature = vec![0; size];
+        let used = operation
+            .digest_sign(message, Some(&mut signature))
+            .map_err(|_| Error::Provider)?;
+        if used != size {
+            return Err(Error::Provider);
+        }
+        Ok(signature)
     }
 }
 
 impl VerificationKey {
     /// Verifies an encoded signature in pure mode and empty context.
     pub fn verify(&self, message: &[u8], signature: &[u8]) -> Result<()> {
-        if message.len() > MAX_MESSAGE || signature.len() > MAX_SIGNATURE {
+        self.verify_with_context(message, &[], signature)
+    }
+
+    /// Verifies a pure signature using its protocol-defined FIPS context.
+    pub fn verify_with_context(
+        &self,
+        message: &[u8],
+        context: &[u8],
+        signature: &[u8],
+    ) -> Result<()> {
+        self.verify_encoded(message, Some(context), signature)
+    }
+
+    /// Verifies a HashML-DSA or HashSLH-DSA signature using SHA-512 over a stream.
+    pub fn verify_read_sha512(
+        &self,
+        input: impl Read,
+        context: &[u8],
+        signature: &[u8],
+    ) -> Result<()> {
+        if signature.len() > MAX_SIGNATURE {
             return Err(Error::InvalidLength);
         }
-        let mut verifier = Verifier::new_without_digest(&self.0).map_err(|_| Error::Provider)?;
-        match verifier.verify_oneshot(signature, message) {
+        self.verify_encoded(&hash_message(input, context)?, None, signature)
+    }
+
+    fn verify_encoded(
+        &self,
+        message: &[u8],
+        context: Option<&[u8]>,
+        signature: &[u8],
+    ) -> Result<()> {
+        check_lengths(message, context, signature.len())?;
+        let mut operation = MdCtx::new().map_err(|_| Error::Provider)?;
+        let native = operation
+            .digest_verify_init(None, &self.0)
+            .map_err(|_| Error::Provider)?;
+        configure_encoding(native, context)?;
+        match operation.digest_verify(message, signature) {
             Ok(true) => Ok(()),
             _ => Err(Error::Authentication),
         }
     }
+}
+
+fn check_lengths(message: &[u8], context: Option<&[u8]>, signature_len: usize) -> Result<()> {
+    if message.len() > MAX_MESSAGE
+        || context.is_some_and(|ctx| ctx.len() > 255)
+        || signature_len > MAX_SIGNATURE
+    {
+        return Err(Error::InvalidLength);
+    }
+    Ok(())
+}
+
+fn configure_encoding<T>(
+    operation: &mut openssl::pkey_ctx::PkeyCtxRef<T>,
+    context: Option<&[u8]>,
+) -> Result<()> {
+    match context {
+        Some([]) => Ok(()),
+        Some(context) => operation
+            .set_context_string(context)
+            .map_err(|_| Error::Provider),
+        None => evp::external_message_encoding(operation),
+    }
+}
+
+fn hash_message(mut input: impl Read, context: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
+    let context_len = u8::try_from(context.len()).map_err(|_| Error::InvalidLength)?;
+    let mut hasher = Hasher::new(MessageDigest::sha512()).map_err(|_| Error::Provider)?;
+    let mut buffer = Zeroizing::new(vec![0; 64 * 1024]);
+    loop {
+        match input.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(len) => hasher.update(&buffer[..len]).map_err(|_| Error::Provider)?,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(Error::Io),
+        }
+    }
+
+    // FIPS 204 Algorithms 4/5 and FIPS 205 Algorithms 23/25 use the DER
+    // OID for the prehash and separate this encoding from the pure signature mode.
+    const SHA512_OID: [u8; 11] = [
+        0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x03,
+    ];
+    let digest = hasher.finish().map_err(|_| Error::Provider)?;
+    let mut encoded = Zeroizing::new(Vec::with_capacity(
+        2 + context.len() + SHA512_OID.len() + digest.len(),
+    ));
+    encoded.extend_from_slice(&[1, context_len]);
+    encoded.extend_from_slice(context);
+    encoded.extend_from_slice(&SHA512_OID);
+    encoded.extend_from_slice(&digest);
+    Ok(encoded)
 }

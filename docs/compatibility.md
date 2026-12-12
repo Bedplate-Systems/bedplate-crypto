@@ -10,6 +10,8 @@ The Foundation source is under active development. The table records the checks 
 | Windows x64 | CPython 3.14 and Node.js 24 | Native wheel and addon tests, including ML-DSA-65 Rust CLI interoperability |
 | WASM on Windows x64 | Node.js 24 and headless Chrome | ML-KEM-768, ML-DSA-65, BLAKE3, and Node-hosted cross-provider ML-DSA interoperability |
 | Linux x64 and macOS ARM64 | GitHub-hosted CI | Rust, C, C++, Python and Node.js pipelines passed at `b3f0c13` |
+| Linux x64 | GitHub-hosted CI | Go, .NET, Java/JNI, Kotlin, Zig, OpenSSL and ASan-assisted fuzzing passed at `9b65108` |
+| macOS ARM64 | GitHub-hosted CI | Swift Package tests and Rust CLI interoperability passed at `9b65108` |
 | Windows ARM64, Linux ARM64, macOS x64, Android, iOS and WASI | — | Platform verification pending |
 
 The [roadmap](roadmap.md) tracks the remaining platform key stores, provider expansion and release gates.

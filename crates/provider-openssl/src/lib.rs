@@ -22,6 +22,8 @@ pub enum Error {
     Unsupported,
     /// The provider failed to complete an operation.
     Provider,
+    /// An input stream failed before the complete message was processed.
+    Io,
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -31,6 +33,7 @@ impl std::fmt::Display for Error {
             Self::Authentication => "authentication failed",
             Self::Unsupported => "OpenSSL 3.5+ algorithm unavailable",
             Self::Provider => "OpenSSL operation failed",
+            Self::Io => "input stream failed",
         })
     }
 }

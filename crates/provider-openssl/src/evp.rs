@@ -3,7 +3,7 @@ use crate::{Error, Result};
 use foreign_types::{ForeignType, ForeignTypeRef};
 use openssl::{
     pkey::{HasPublic, PKey, PKeyRef, Params, Private},
-    pkey_ctx::PkeyCtx,
+    pkey_ctx::{PkeyCtx, PkeyCtxRef},
 };
 use openssl_sys as ffi;
 use std::ffi::CStr;
@@ -56,6 +56,19 @@ fn check(code: i32) -> Result<()> {
     }
     let _ = openssl::error::ErrorStack::get();
     Err(Error::Provider)
+}
+
+pub(crate) fn external_message_encoding<T>(context: &mut PkeyCtxRef<T>) -> Result<()> {
+    let mut value = 0u32;
+    // Both the terminated parameter array and its integer value live until EVP
+    // finishes reading them. The context remains initialized for this operation.
+    check(unsafe {
+        let params = [
+            ffi::OSSL_PARAM_construct_uint(c"message-encoding".as_ptr(), &mut value),
+            ffi::OSSL_PARAM_construct_end(),
+        ];
+        ffi::EVP_PKEY_CTX_set_params(context.as_ptr(), params.as_ptr())
+    })
 }
 
 pub(crate) fn encapsulate<T: HasPublic>(

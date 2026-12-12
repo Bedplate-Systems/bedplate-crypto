@@ -14,7 +14,7 @@
 | Password derivation | Argon2id v19 with the documented v1 parameters and a unique random salt | RustCrypto Argon2id. PBKDF2-HMAC-SHA-2 is available for compatibility |
 | TLS key exchange | X25519 + ML-KEM-768 | rustls and OpenSSL. P-256 + ML-KEM-768 is an explicit alternate profile |
 
-Import APIs check the explicit algorithm and supported encoding. Use a verifying key configured for the protocol's expected algorithm. KEM and ECDH require peer authentication, key confirmation, and a protocol-bound KDF on the shared secret. Signatures currently expose the pure one-shot form with empty context in the PQ APIs. The high-level AEAD sealing API generates new keys and owns its nonce sequence.
+Import APIs check the explicit algorithm and supported encoding. Use a verifying key configured for the protocol's expected algorithm. KEM and ECDH require peer authentication, key confirmation, and a protocol-bound KDF on the shared secret. AWS-LC PQ signatures use pure mode with an empty context. OpenSSL also exposes FIPS contexts and streaming SHA-512 prehash signatures. The high-level AEAD sealing API generates new keys and owns its nonce sequence.
 
 Native C ABI v1 and its SDK wrappers currently export ML-KEM-768 and ML-DSA-65 key generation and core operations. Browser WASM uses a separate pure-Rust backend with its own API and remains experimental for PQ use.
 

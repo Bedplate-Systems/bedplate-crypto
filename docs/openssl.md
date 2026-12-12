@@ -17,6 +17,8 @@ public.verify(b"Bedplate Crypto", &signature)?;
 # Ok::<(), bedplate_crypto_provider_openssl::Error>(())
 ```
 
-ML-KEM uses raw FIPS 203 public keys and ciphertexts. It accepts a typed 64-byte private seed and explicitly exports expanded private keys for interoperability. Apply key confirmation to recover from implicit rejection. The signature API uses the pure, empty-context form and accepts SPKI and PKCS#8 keys. ML-DSA also accepts raw public keys. Imports bound inputs and check the suite. Signing uses bounded one-shot inputs.
+ML-KEM uses raw FIPS 203 public keys and ciphertexts. It accepts a typed 64-byte private seed and explicitly exports expanded private keys for interoperability. Apply key confirmation to recover from implicit rejection. Signatures accept SPKI and PKCS#8 keys. ML-DSA also accepts raw public keys. Imports bound inputs and check the suite.
+
+`sign_with_context` and `verify_with_context` support pure one-shot messages up to 64 MiB with contexts up to 255 bytes. `sign_read_sha512` and `verify_read_sha512` process streams in standardized HashML-DSA or HashSLH-DSA mode with SHA-512. Both sides must select the same mode, parameter set, and context. The streaming API encodes the prehash profile according to the standards and validates against selected NIST ACVP signatures. [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) · [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)
 
 The `tls` module supplies certificate-verified TLS 1.3 client/server constructors for either strict hybrid group, with optional client identity and mandatory client certificates when a server receives client roots. Call `negotiated` after the handshake for group and cipher diagnostics.

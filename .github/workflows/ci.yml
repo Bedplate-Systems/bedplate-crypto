@@ -120,9 +120,10 @@ jobs:
       - run: cargo clippy --locked -p bedplate-crypto-provider-openssl --features openssl --all-targets -- -D warnings
       - run: cargo test --locked -p bedplate-crypto-provider-openssl --features openssl
       - run: cargo build --locked -p bedplate-crypto-tls --example connect
-      - run: cargo build --locked -p bpcrypto
+      - run: cargo build --locked -p bpcrypto --features openssl
       - run: python3 tests/interoperability/openssl_mldsa.py target/debug/bpcrypto "$OPENSSL_DIR/bin/openssl"
       - run: python3 tests/interoperability/openssl_tls.py target/debug/examples/connect "$OPENSSL_DIR/bin/openssl"
+      - run: python3 tests/interoperability/openssl_stream_cli.py target/debug/bpcrypto
   native-language-sdks:
     runs-on: ubuntu-24.04
     steps:
@@ -199,6 +200,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.3,cargo-nextest@0.9.152
+      - run: cargo deny --locked check licenses sources
+      - run: cargo nextest run --workspace --locked
       - run: cargo install cargo-audit --locked
       - run: cargo audit --deny warnings --ignore RUSTSEC-2026-0374
       - run: cargo install cbindgen --version 0.29.4 --locked
@@ -210,3 +216,20 @@ jobs:
       - run: rustup toolchain install nightly --profile minimal
       - run: cargo install cargo-fuzz --locked
       - run: cargo +nightly fuzz run public_inputs -- -max_total_time=30 -max_len=6000
+  sanitizer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          flags="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake -S . -B build/sanitized -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags"
+          cmake --build build/sanitized
+          UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/sanitized --output-on-failure
+  miri:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal --component miri,rust-src
+      - run: cargo +nightly miri test --locked -p bedplate-crypto --no-default-features --test foundation provider_lookup_is_exact

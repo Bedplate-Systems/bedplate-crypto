@@ -1,5 +1,7 @@
 use bedplate_crypto::{Error, aead, hash, kem, provider, sign};
 use bedplate_crypto_envelope as envelope;
+#[cfg(feature = "openssl")]
+use bedplate_crypto_provider_openssl as openssl;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use serde_json::json;
 use std::fs::File;
@@ -62,6 +64,28 @@ enum Command {
         key: PathBuf,
         #[arg(long)]
         signature: PathBuf,
+    },
+    /// Signs a stream with standardized HashML-DSA-65 and SHA-512.
+    #[cfg(feature = "openssl")]
+    SignStream {
+        input: PathBuf,
+        #[arg(long)]
+        key: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+        #[arg(long, default_value = "")]
+        context: String,
+    },
+    /// Verifies a standardized HashML-DSA-65 signature over a stream.
+    #[cfg(feature = "openssl")]
+    VerifyStream {
+        input: PathBuf,
+        #[arg(long)]
+        key: PathBuf,
+        #[arg(long)]
+        signature: PathBuf,
+        #[arg(long, default_value = "")]
+        context: String,
     },
     /// Encrypts a file with the hybrid age profile.
     Encrypt {
@@ -354,37 +378,67 @@ fn benchmark(iterations: u32) -> bedplate_crypto::Result<(serde_json::Value, Str
     Ok((value, display))
 }
 
+fn providers() -> Vec<(&'static str, Vec<String>)> {
+    let advertised = provider::available().iter().map(|provider| {
+        (
+            provider.name,
+            provider
+                .algorithms
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>(),
+        )
+    });
+    #[cfg(feature = "openssl")]
+    let advertised = advertised.chain(std::iter::once((
+        "openssl",
+        openssl::capabilities()
+            .into_iter()
+            .map(str::to_ascii_lowercase)
+            .collect(),
+    )));
+    advertised.collect()
+}
+
 fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
-    let providers = provider::available();
     let (value, display) = match cli.command {
         Command::Version => {
             let version = env!("CARGO_PKG_VERSION");
             (json!({"version": version}), format!("bpcrypto {version}"))
         }
         Command::Algorithms { .. } => {
+            let providers = providers();
             let mut algorithms: Vec<_> = providers
                 .iter()
-                .flat_map(|p| p.algorithms.iter().copied())
+                .flat_map(|(_, algorithms)| algorithms.iter().map(String::as_str))
                 .collect();
             algorithms.sort_unstable();
+            algorithms.dedup();
             (json!(&algorithms), algorithms.join("\n"))
         }
         Command::Providers { .. } => {
-            let names: Vec<_> = providers.iter().map(|p| p.name).collect();
+            let providers = providers();
+            let names: Vec<_> = providers.iter().map(|(name, _)| *name).collect();
             (json!(&names), names.join("\n"))
         }
         Command::Capabilities { provider: name } => {
+            let providers = providers();
             let selected = match name {
-                Some(name) => std::slice::from_ref(provider::select(&name)?),
-                None => providers,
+                Some(name) => std::slice::from_ref(
+                    providers
+                        .iter()
+                        .find(|(provider, _)| *provider == name.as_str())
+                        .ok_or(Error::Unsupported)?,
+                ),
+                None => providers.as_slice(),
             };
             let entries: Vec<_> = selected
                 .iter()
-                .map(|p| json!({"provider": p.name, "algorithms": p.algorithms}))
+                .map(|(name, algorithms)| json!({"provider": name, "algorithms": algorithms}))
                 .collect();
             let lines: Vec<_> = selected
                 .iter()
-                .map(|p| format!("{}  {}", p.name, p.algorithms.join(", ")))
+                .map(|(name, algorithms)| format!("{name}  {}", algorithms.join(", ")))
                 .collect();
             (json!(entries), lines.join("\n"))
         }
@@ -445,6 +499,55 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let sig = sign::Signature::from_bytes(&bounded(&signature, 3309)?)?;
             sign::MlDsa65::verify(&pk, &bounded(&path, sign::MAX_MESSAGE_LEN)?, &sig)?;
             (json!({"status": "verified"}), "Signature verified".into())
+        }
+        #[cfg(feature = "openssl")]
+        Command::SignStream {
+            input: path,
+            key,
+            output,
+            context,
+        } => {
+            if path == Path::new("-") && key == Path::new("-") {
+                return Err("only one input may use stdin".into());
+            }
+            if cli.json && output == Path::new("-") {
+                return Err("JSON cannot share stdout with signature output".into());
+            }
+            let profile = openssl::SignatureAlgorithm::MlDsa65;
+            let private = profile.import_private(&bounded(&key, 8192)?)?;
+            let signature = private.sign_read_sha512(input(&path)?, context.as_bytes())?;
+            save(&output, &signature)?;
+            if output == Path::new("-") {
+                return Ok(());
+            }
+            (
+                json!({"status": "signed", "profile": "hash-ml-dsa-65-sha512"}),
+                "Streaming signature written".into(),
+            )
+        }
+        #[cfg(feature = "openssl")]
+        Command::VerifyStream {
+            input: path,
+            key,
+            signature,
+            context,
+        } => {
+            if [&path, &key, &signature]
+                .into_iter()
+                .filter(|p| p.as_path() == Path::new("-"))
+                .count()
+                > 1
+            {
+                return Err("only one input may use stdin".into());
+            }
+            let profile = openssl::SignatureAlgorithm::MlDsa65;
+            let public = profile.import_ml_dsa_raw(&bounded(&key, 1952)?)?;
+            let signature = bounded(&signature, 3309)?;
+            public.verify_read_sha512(input(&path)?, context.as_bytes(), &signature)?;
+            (
+                json!({"status": "verified", "profile": "hash-ml-dsa-65-sha512"}),
+                "Streaming signature verified".into(),
+            )
         }
         Command::Encrypt {
             input: path,
@@ -538,11 +641,11 @@ fn main() -> std::process::ExitCode {
             } else {
                 eprintln!("error  {error}");
             }
-            let code = if error.downcast_ref::<Error>() == Some(&Error::Authentication) {
-                3
-            } else {
-                1
-            };
+            let authentication = error.downcast_ref::<Error>() == Some(&Error::Authentication);
+            #[cfg(feature = "openssl")]
+            let authentication = authentication
+                || error.downcast_ref::<openssl::Error>() == Some(&openssl::Error::Authentication);
+            let code = if authentication { 3 } else { 1 };
             std::process::ExitCode::from(code)
         }
     }

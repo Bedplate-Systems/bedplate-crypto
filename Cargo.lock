@@ -326,9 +326,11 @@ dependencies = [
  "bedplate-crypto",
  "der",
  "foreign-types",
+ "hex",
  "openssl",
  "openssl-sys",
  "rcgen",
+ "serde_json",
  "zeroize",
 ]
 
@@ -438,6 +440,7 @@ version = "0.1.0"
 dependencies = [
  "bedplate-crypto",
  "bedplate-crypto-envelope",
+ "bedplate-crypto-provider-openssl",
  "clap",
  "clap_complete",
  "hex",
