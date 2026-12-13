@@ -2,6 +2,8 @@
 
 ## Unreleased — Foundation
 
+- Android library for storing versioned software key records with Android Keystore.
+
 - Optional PKCS#11 storage for serialized keys protected by token-resident AES-256-GCM keys.
 
 - AWS-LC-backed typed ML-KEM, ML-DSA and AEAD, streaming hashes, SHAKE, HKDF, HMAC and a fixed Argon2id parameter profile.

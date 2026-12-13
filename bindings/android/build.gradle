@@ -1,0 +1,18 @@
+plugins {
+    id 'com.android.library' version '8.9.2'
+}
+
+android {
+    namespace 'org.bedplate.crypto.android'
+    compileSdk 35
+    defaultConfig {
+        minSdk 23
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+}
+
+dependencies {
+    androidTestImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

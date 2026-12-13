@@ -17,6 +17,7 @@ The Foundation source is under active development. The table records the checks 
 | Linux x64 | Experimental liboqs 0.17.0 | All three ML-KEM parameter sets and AWS-LC interoperability passed at `a8a11a2` |
 | Linux x64 | Conan and vcpkg in GitHub-hosted CI | Installed C and C++ consumers passed with both Conan linkages and the static vcpkg package at `53dbb2b` |
 | Linux x64 | GNOME Keyring and isolated D-Bus sessions in GitHub-hosted CI | Secret Service lifecycle, concurrent inserts, namespace isolation, duplicates, expiration, persistence after daemon restart and locked-collection rejection passed at `2e0ac88` |
+| Linux x64 | SoftHSM 2 in GitHub-hosted CI | PKCS#11 login, token key attributes, reopening, no-clobber, expiration, substitution and tampering passed at `c5a8fbe` |
 | macOS ARM64 | GitHub-hosted CI | Swift Package tests and Rust CLI interoperability passed at `d6ac46c` |
 | macOS ARM64 and x64 | Isolated Apple Keychain in GitHub-hosted CI | Create, reopen, duplicate protection, namespace isolation, expiration and deletion passed at `216d641` |
 | Linux ARM64, Windows ARM64 and macOS x64 | GitHub-hosted CI | Native Rust, C, C++, and CLI checks passed at `53dbb2b` |

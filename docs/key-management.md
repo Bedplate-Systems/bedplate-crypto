@@ -1,5 +1,7 @@
 # Platform key management
 
+The [Android SDK](../bindings/android/README.md) provides app-private storage backed by Android Keystore.
+
 ## PKCS#11
 
 Enable the `pkcs11` feature and use `cryptoki` 0.12.1. The application loads a trusted module, chooses the token by its identity and authenticates a dedicated read/write session. Keep the PIN out of command arguments and logs. See the [Cryptoki session API](https://docs.rs/cryptoki/0.12.1/cryptoki/session/struct.Session.html).
