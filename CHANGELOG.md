@@ -2,6 +2,8 @@
 
 ## Unreleased — Foundation
 
+- Optional PKCS#11 storage for serialized keys protected by token-resident AES-256-GCM keys.
+
 - AWS-LC-backed typed ML-KEM, ML-DSA and AEAD, streaming hashes, SHAKE, HKDF, HMAC and a fixed Argon2id parameter profile.
 - Native C ABI v1 and move-only C++17 wrappers for ML-KEM-768 and ML-DSA-65.
 - CLI hashing, discovery, key generation, signing, verification, completions and self-tests.

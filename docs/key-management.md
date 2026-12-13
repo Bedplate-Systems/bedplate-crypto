@@ -1,5 +1,29 @@
 # Platform key management
 
+## PKCS#11
+
+Enable the `pkcs11` feature and use `cryptoki` 0.12.1. The application loads a trusted module, chooses the token by its identity and authenticates a dedicated read/write session. Keep the PIN out of command arguments and logs. See the [Cryptoki session API](https://docs.rs/cryptoki/0.12.1/cryptoki/session/struct.Session.html).
+
+```rust
+use bedplate_crypto_keystore::pkcs11::{provision, TokenStore};
+use cryptoki::session::Session;
+use std::path::Path;
+
+fn initialize(session: &Session, directory: &Path, private: &[u8]) -> std::io::Result<[u8; 32]> {
+    let key_id = provision(session)?;
+    let store = TokenStore::open(session, directory, key_id)?;
+    let id = "release-v1".parse()?;
+    store.insert(&id, private, None)?;
+    let record = store.load(&id)?;
+    assert!(record.expose_secret() == private);
+    Ok(key_id)
+}
+```
+
+Provision once per private directory. Save the returned public token key ID in trusted configuration immediately after provisioning. Reopen with this ID after login. The token must implement AES key generation, secure random generation and AES-GCM with 96-bit IVs, AAD and 128-bit tags. The module encrypts the serialized software key and expiration together. The version, token key ID and record ID are authenticated. Protect the directory against rollback and unauthorized deletion. Restrict access to the module and token login because authorized clients can decrypt the records.
+
+Existing records return `AlreadyExists` on insert. Missing records return `NotFound`, record validation failures return `InvalidData` and expired keys return `PermissionDenied`. Rotate before 2^32 encryption attempts under one token key across all writers, including failed writes. Provision a new key and directory, copy and verify each record, then switch configuration. The application manages token key backup and retirement. Removing a record deletes its encrypted file.
+
 ## Windows DPAPI
 
 The `bedplate-crypto-keystore` crate provides `windows::DpapiKeyStore` on Windows. The caller creates an application-owned directory with a private ACL. DPAPI uses the current Windows user profile to protect a fresh AES-256-GCM key for each record. The record's version and ID are authenticated with the encrypted key material. The store rejects corrupted records, existing IDs and expired keys.

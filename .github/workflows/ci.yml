@@ -301,6 +301,17 @@ jobs:
           export BPCRYPTO_BIN="$PWD/target/debug/bpcrypto"
           swift test --package-path bindings/swift -Xcc "-I$PWD/bindings/c/include" \
             -Xlinker "-L$PWD/target/debug" -Xlinker -rpath -Xlinker "$PWD/target/debug"
+  pkcs11:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends softhsm2
+      - run: cargo clippy --locked -p bedplate-crypto-keystore --features pkcs11 --all-targets -- -D warnings
+      - name: Verify token storage in an isolated SoftHSM instance
+        run: |
+          export SOFTHSM2_CONF="$RUNNER_TEMP/softhsm2.conf"
+          echo "directories.tokendir = $(mktemp -d)" > "$SOFTHSM2_CONF"
+          cargo test --locked -p bedplate-crypto-keystore --features pkcs11 --test softhsm -- --ignored --exact token_lifecycle
   linux-secret-service:
     runs-on: ubuntu-24.04
     steps:
