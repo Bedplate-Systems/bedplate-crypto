@@ -1,0 +1,22 @@
+[package]
+name = "bedplate-crypto-provider-oqs"
+description = "Experimental liboqs backend for Bedplate Crypto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+experimental-oqs = ["dep:bedplate-crypto", "dep:cc", "dep:zeroize"]
+
+[dependencies]
+bedplate-crypto = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+
+[dev-dependencies]
+bedplate-crypto = { workspace = true, features = ["aws-lc"] }

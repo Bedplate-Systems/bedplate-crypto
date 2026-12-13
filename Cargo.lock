@@ -279,6 +279,7 @@ version = "0.1.0"
 dependencies = [
  "bedplate-crypto",
  "bedplate-crypto-ffi",
+ "bedplate-crypto-provider-oqs",
  "criterion",
 ]
 
@@ -331,6 +332,15 @@ dependencies = [
  "openssl-sys",
  "rcgen",
  "serde_json",
+ "zeroize",
+]
+
+[[package]]
+name = "bedplate-crypto-provider-oqs"
+version = "0.1.0"
+dependencies = [
+ "bedplate-crypto",
+ "cc",
  "zeroize",
 ]
 

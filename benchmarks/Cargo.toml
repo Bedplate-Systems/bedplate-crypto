@@ -7,6 +7,12 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+experimental-oqs = ["dep:bedplate-crypto-provider-oqs"]
+
+[dependencies]
+bedplate-crypto-provider-oqs = { path = "../crates/provider-oqs", optional = true, features = ["experimental-oqs"] }
+
 [[bench]]
 name = "operations"
 path = "operations.rs"

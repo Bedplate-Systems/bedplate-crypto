@@ -124,6 +124,25 @@ jobs:
       - run: python3 tests/interoperability/openssl_mldsa.py target/debug/bpcrypto "$OPENSSL_DIR/bin/openssl"
       - run: python3 tests/interoperability/openssl_tls.py target/debug/examples/connect "$OPENSSL_DIR/bin/openssl"
       - run: python3 tests/interoperability/openssl_stream_cli.py target/debug/bpcrypto
+  experimental-liboqs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build liboqs with the FIPS 203 parameter sets
+        run: |
+          mkdir -p target/liboqs
+          curl -fsSL https://github.com/open-quantum-safe/liboqs/archive/refs/tags/0.17.0.tar.gz -o target/liboqs/source.tar.gz
+          echo '1f80061524a1db057e18197492cb5dc7aeea6210d24050fb314e2c94c22e11e7  target/liboqs/source.tar.gz' | sha256sum --check
+          tar -xf target/liboqs/source.tar.gz -C target/liboqs
+          cmake -S target/liboqs/liboqs-0.17.0 -B target/liboqs/build \
+            -DCMAKE_BUILD_TYPE=Release -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=ON \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            '-DOQS_MINIMAL_BUILD=KEM_ml_kem_512;KEM_ml_kem_768;KEM_ml_kem_1024'
+          cmake --build target/liboqs/build --parallel
+          cmake --install target/liboqs/build --prefix "$PWD/target/liboqs/install"
+          echo "OQS_DIR=$PWD/target/liboqs/install" >> "$GITHUB_ENV"
+      - run: cargo clippy --locked -p bedplate-crypto-provider-oqs --features experimental-oqs --all-targets -- -D warnings
+      - run: cargo test --locked -p bedplate-crypto-provider-oqs --features experimental-oqs
   native-language-sdks:
     runs-on: ubuntu-24.04
     steps:

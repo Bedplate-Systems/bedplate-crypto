@@ -34,6 +34,7 @@ Use ML-KEM-768 for key establishment inside a protocol that authenticates its tr
 - [DPAPI key management](docs/key-management.md)
 - [Hybrid TLS and mutual authentication](docs/tls.md)
 - [OpenSSL provider](docs/openssl.md)
+- [Experimental liboqs provider](docs/liboqs.md)
 - [Performance measurement](docs/performance.md)
 - [Ecosystem integration](docs/ecosystem.md)
 - [Release candidate builds](docs/release.md)

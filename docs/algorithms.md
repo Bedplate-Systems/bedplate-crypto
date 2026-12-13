@@ -2,7 +2,7 @@
 
 | Task | Recommended API | Available implementations |
 | --- | --- | --- |
-| Post-quantum establishment | ML-KEM-768 in an authenticated protocol | AWS-LC and OpenSSL for 512/768/1024, plus RustCrypto ML-KEM-768 in WASM |
+| Post-quantum establishment | ML-KEM-768 in an authenticated protocol | AWS-LC and OpenSSL for 512/768/1024, RustCrypto ML-KEM-768 in WASM, and optional experimental liboqs for 512/768/1024 |
 | Post-quantum signature | ML-DSA-65 | AWS-LC and OpenSSL for 44/65/87, plus RustCrypto ML-DSA-65 in WASM |
 | Hash-based signature | Choose the SLH-DSA parameter set required by the protocol | OpenSSL SHA2 and SHAKE suites with standard s/f profiles |
 | Classical signatures | Ed25519, or P-256/P-384 if required by the application | AWS-LC |

@@ -1,4 +1,5 @@
 //! FIPS 203 ML-KEM key encapsulation with typed parameter sets.
+use crate::encoding::validate_ml_kem_public_key;
 use crate::{Error, KeyPair, Result, SecretBytes};
 use aws_lc_rs::kem as backend;
 use std::marker::PhantomData;
@@ -28,26 +29,13 @@ pub struct Ciphertext<P>(Vec<u8>, PhantomData<P>);
 /// Encapsulation output. Apply a protocol-defined KDF before deriving traffic keys.
 pub type Encapsulation<P> = (Ciphertext<P>, SecretBytes);
 
-fn check_public_encoding(bytes: &[u8]) -> Result<()> {
-    // FIPS 203 §7.2: reject coefficients outside Z_q in the ByteEncode_12
-    // portion. The trailing 32-byte public seed has no encoding constraint.
-    for pair in bytes[..bytes.len() - 32].chunks_exact(3) {
-        let lo = u16::from(pair[0]) | (u16::from(pair[1] & 15) << 8);
-        let hi = u16::from(pair[1] >> 4) | (u16::from(pair[2]) << 4);
-        if lo >= 3329 || hi >= 3329 {
-            return Err(Error::InvalidKey);
-        }
-    }
-    Ok(())
-}
-
 impl<P: Parameters> PublicKey<P> {
     /// Validates and imports a raw public key.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         if bytes.len() != P::PUBLIC_LEN {
             return Err(Error::InvalidLength);
         }
-        check_public_encoding(bytes)?;
+        validate_ml_kem_public_key(bytes)?;
         backend::EncapsulationKey::new(P::backend(), bytes)
             .map(|key| Self(key, PhantomData))
             .map_err(|_| Error::InvalidKey)
@@ -70,7 +58,7 @@ impl<P: Parameters> SecretKey<P> {
         use sha3::Digest as _;
         let hash_offset = bytes.len() - 64;
         let public = &bytes[hash_offset - P::PUBLIC_LEN..hash_offset];
-        check_public_encoding(public)?;
+        validate_ml_kem_public_key(public)?;
         let expected = sha3::Sha3_256::digest(public);
         aws_lc_rs::constant_time::verify_slices_are_equal(
             &expected,

@@ -6,12 +6,13 @@ The Foundation source is under active development. The table records the checks 
 | --- | --- | --- |
 | Windows x64 | Rust 1.97.1, MSVC 19.51, CMake 4.5 | Rust and NIST ACVP integration tests, C and C++17 shared and static consumers, CLI self-test, DPAPI, and hybrid file encryption with age 1.4.0 |
 | Windows x64 | OpenSSL 3.5.10 | ML-KEM-768 and ML-DSA-65 interoperability with AWS-LC, SLH-DSA, TLS 1.3, both hybrid groups and mTLS |
+| Windows x64 | Experimental liboqs 0.17.0, MSVC 19.51 | Bidirectional AWS-LC interoperability for all three ML-KEM parameter sets and implicit rejection of modified ciphertext |
 | Windows x64 | Go 1.27, .NET 10, JDK 25, Kotlin 2.5 and Zig 0.15.2 | Native SDK tests. Rust CLI signature interoperability tested from Go, .NET, Java and Zig |
 | Windows x64 | CPython 3.14 and Node.js 24 | Native wheel and addon tests, including ML-DSA-65 Rust CLI interoperability |
 | WASM on Windows x64 | Node.js 24 and headless Chrome | ML-KEM-768, ML-DSA-65, BLAKE3, and Node-hosted cross-provider ML-DSA interoperability |
-| Linux x64 and macOS ARM64 | GitHub-hosted CI | Rust, C, C++, Python and Node.js pipelines passed at `b3f0c13` |
-| Linux x64 | GitHub-hosted CI | Go, .NET, Java/JNI, Kotlin, Zig, OpenSSL and ASan-assisted fuzzing passed at `9b65108` |
-| macOS ARM64 | GitHub-hosted CI | Swift Package tests and Rust CLI interoperability passed at `9b65108` |
+| Linux x64 and macOS ARM64 | GitHub-hosted CI | Rust, C, C++, Python and Node.js pipelines passed at `d6ac46c` |
+| Linux x64 | GitHub-hosted CI | Go, .NET, Java/JNI, Kotlin, Zig, OpenSSL, Miri, ASan/UBSan and ASan-assisted fuzzing passed at `d6ac46c` |
+| macOS ARM64 | GitHub-hosted CI | Swift Package tests and Rust CLI interoperability passed at `d6ac46c` |
 | Windows ARM64, Linux ARM64, macOS x64, Android, iOS and WASI | — | Platform verification pending |
 
 The [roadmap](roadmap.md) tracks the remaining platform key stores, provider expansion and release gates.

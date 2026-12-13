@@ -5,6 +5,7 @@
 pub mod aead;
 #[cfg(feature = "aws-lc")]
 pub mod agreement;
+pub mod encoding;
 pub mod hash;
 pub mod kdf;
 #[cfg(feature = "aws-lc")]

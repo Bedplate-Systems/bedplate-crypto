@@ -58,6 +58,34 @@ fn operations(c: &mut Criterion) {
     c.bench_function("ffi/abi-version-call", |b| {
         b.iter(|| black_box(black_box(abi)()))
     });
+
+    #[cfg(feature = "experimental-oqs")]
+    oqs_operations(c);
+}
+
+#[cfg(feature = "experimental-oqs")]
+fn oqs_operations(c: &mut Criterion) {
+    let profile = bedplate_crypto_provider_oqs::Kem::MlKem768;
+    let receiver = profile.generate().expect("liboqs ML-KEM-768 setup");
+    let (ciphertext, _) = profile.encapsulate(receiver.public_key()).unwrap();
+
+    let mut group = c.benchmark_group("experimental-liboqs/ml-kem-768");
+    group.bench_function("keygen", |b| {
+        b.iter(|| black_box(profile.generate().unwrap()))
+    });
+    group.bench_function("encapsulate", |b| {
+        b.iter(|| {
+            black_box(
+                profile
+                    .encapsulate(black_box(receiver.public_key()))
+                    .unwrap(),
+            )
+        })
+    });
+    group.bench_function("decapsulate", |b| {
+        b.iter(|| black_box(receiver.decapsulate(black_box(&ciphertext)).unwrap()))
+    });
+    group.finish();
 }
 
 criterion_group!(benchmarks, operations);

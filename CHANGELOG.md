@@ -15,3 +15,4 @@
 - Java JNI, Kotlin JVM, Swift Package and Zig wrappers for the native ABI.
 - Runtime CLI measurements, Criterion benchmarks, property tests, and a public-input fuzz target.
 - Standardized SHA-512 HashML-DSA and HashSLH-DSA with context and bounded-memory streaming. Optional CLI commands for streaming HashML-DSA-65.
+- Opt-in liboqs ML-KEM interoperability and comparison benchmarks.
