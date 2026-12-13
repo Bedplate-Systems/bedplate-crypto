@@ -16,12 +16,12 @@ The Foundation source is under active development. The table records the checks 
 | Linux x64 | GitHub-hosted CI | Go, .NET, Java/JNI, Kotlin, Zig, OpenSSL, Miri, ASan/UBSan and ASan-assisted fuzzing passed at `d6ac46c` |
 | Linux x64 | Experimental liboqs 0.17.0 | All three ML-KEM parameter sets and AWS-LC interoperability passed at `a8a11a2` |
 | Linux x64 | Conan and vcpkg in GitHub-hosted CI | Installed C and C++ consumers passed with both Conan linkages and the static vcpkg package at `53dbb2b` |
-| Linux x64 | GNOME Keyring and a private D-Bus session in GitHub-hosted CI | Secret Service record lifecycle, concurrent inserts, namespace isolation, duplicate rejection and expiration passed at `75ca246` |
+| Linux x64 | GNOME Keyring and isolated D-Bus sessions in GitHub-hosted CI | Secret Service lifecycle, concurrent inserts, namespace isolation, duplicates, expiration, persistence after daemon restart and locked-collection rejection passed at `2e0ac88` |
 | macOS ARM64 | GitHub-hosted CI | Swift Package tests and Rust CLI interoperability passed at `d6ac46c` |
 | macOS ARM64 and x64 | Isolated Apple Keychain in GitHub-hosted CI | Create, reopen, duplicate protection, namespace isolation, expiration and deletion passed at `216d641` |
 | Linux ARM64, Windows ARM64 and macOS x64 | GitHub-hosted CI | Native Rust, C, C++, and CLI checks passed at `53dbb2b` |
 | iOS ARM64 | Rust cross-check | Keychain module type-checked. In-app Keychain runtime verification pending |
-| WASI Preview 1 on Windows x64 | Wasmtime 48.0.11 | Experimental ML-KEM-768, ML-DSA-65 and streaming BLAKE3 integration tests |
+| WASI Preview 1 on Windows x64 and Linux x64 | Wasmtime 48.0.11 | Experimental ML-KEM-768, ML-DSA-65 and streaming BLAKE3 integration tests passed at `2e0ac88` |
 | Android | — | Platform verification pending |
 
 The [roadmap](roadmap.md) tracks the remaining platform key stores, provider expansion and release gates.
