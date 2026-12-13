@@ -15,9 +15,11 @@ The Foundation source is under active development. The table records the checks 
 | Linux x64 and macOS ARM64 | GitHub-hosted CI | Rust, C, C++, Python and Node.js pipelines passed at `d6ac46c` |
 | Linux x64 | GitHub-hosted CI | Go, .NET, Java/JNI, Kotlin, Zig, OpenSSL, Miri, ASan/UBSan and ASan-assisted fuzzing passed at `d6ac46c` |
 | Linux x64 | Experimental liboqs 0.17.0 | All three ML-KEM parameter sets and AWS-LC interoperability passed at `a8a11a2` |
+| Linux x64 | Conan and vcpkg in GitHub-hosted CI | Installed C and C++ consumers passed with both Conan linkages and the static vcpkg package at `53dbb2b` |
 | macOS ARM64 | GitHub-hosted CI | Swift Package tests and Rust CLI interoperability passed at `d6ac46c` |
-| Linux ARM64 and macOS x64 | GitHub-hosted CI | Native Rust, C, C++, and CLI checks passed at `53dbb2b` |
+| macOS ARM64 and x64 | Isolated Apple Keychain in GitHub-hosted CI | Create, reopen, duplicate protection, namespace isolation, expiration and deletion passed at `216d641` |
+| Linux ARM64, Windows ARM64 and macOS x64 | GitHub-hosted CI | Native Rust, C, C++, and CLI checks passed at `53dbb2b` |
 | iOS ARM64 | Rust cross-check | Keychain module type-checked. In-app Keychain runtime verification pending |
-| Windows ARM64, Android and WASI | — | Platform verification pending |
+| Android and WASI | — | Platform verification pending |
 
 The [roadmap](roadmap.md) tracks the remaining platform key stores, provider expansion and release gates.

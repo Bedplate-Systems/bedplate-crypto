@@ -6,4 +6,6 @@ Provider implementations own constant-time primitives and hardware dispatch. Tim
 
 Opaque C handles enforce ownership boundaries for cooperative callers. The ABI checks null pointers and lengths. Native callers guarantee valid addresses, lifetimes, aliasing and synchronization with free. In-process memory corruption can bypass this boundary.
 
+Platform key stores rely on the current Windows user profile or the Apple Keychain security context. Callers must protect the Windows store directory and the application identity used for Keychain access. A process that obtains the same access can request private key bytes. Expiration uses the host clock, and retained backups or system copies can outlive deletion.
+
 Protocol callers bind algorithm, version, roles and context to authenticated data or the protocol transcript. Pin dependency resolution and check dependencies for advisories. A successful test vector or CI run provides functional evidence. Independent audit and supply-chain verification are release gates for stable deployment assurance.
