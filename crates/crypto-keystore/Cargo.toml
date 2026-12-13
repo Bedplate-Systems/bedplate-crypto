@@ -7,8 +7,14 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[target.'cfg(any(windows, target_os = "macos", target_os = "ios"))'.dependencies]
+zeroize.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 bedplate-crypto = { workspace = true, features = ["aws-lc"] }
 tempfile = "3"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
-zeroize.workspace = true
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+core-foundation = "0.10.1"
+security-framework-sys = "2.17"

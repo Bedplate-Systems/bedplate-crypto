@@ -17,3 +17,4 @@
 - Standardized SHA-512 HashML-DSA and HashSLH-DSA with context and bounded-memory streaming. Optional CLI commands for streaming HashML-DSA-65.
 - Opt-in liboqs ML-KEM interoperability and comparison benchmarks.
 - Conan 2 recipe and vcpkg overlay for installing the C and C++ SDK.
+- Apple Keychain backend for versioned private-key records with expiry and create-only insertion.
