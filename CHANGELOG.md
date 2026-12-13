@@ -18,3 +18,4 @@
 - Opt-in liboqs ML-KEM interoperability and comparison benchmarks.
 - Conan 2 recipe and vcpkg overlay for installing the C and C++ SDK.
 - Apple Keychain backend for versioned private-key records with expiry and create-only insertion.
+- Optional Linux Secret Service backend for versioned private-key records with expiry and create-only insertion.

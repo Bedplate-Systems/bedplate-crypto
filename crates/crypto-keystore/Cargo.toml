@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+secret-service = ["dep:rustix", "dep:secret-service", "dep:zeroize"]
+
 [target.'cfg(any(windows, target_os = "macos", target_os = "ios"))'.dependencies]
 zeroize.workspace = true
 
@@ -18,3 +21,11 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 core-foundation = "0.10.1"
 security-framework-sys = "2.17"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs", "process"], optional = true }
+secret-service = { version = "~5.1.0", features = ["rt-async-io-crypto-rust"], optional = true }
+zeroize = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile = "3"

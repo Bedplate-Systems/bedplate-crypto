@@ -42,3 +42,24 @@ let opener = Aes256Gcm::opener(record.expose_secret())?;
 ```
 
 Inserting an existing ID returns `AlreadyExists`. Use a new ID to rotate a key. The Keychain protects the record containing the bytes and expiration. Returned bytes use a wiping Rust allocation. Additional copies may be held by system frameworks. The OS can prompt for access on macOS or reject access if the Keychain is locked. The device clock controls expiration.
+
+## Linux Secret Service
+
+Enable the `secret-service` feature of `bedplate-crypto-keystore`. The process needs a user D-Bus session and a Secret Service provider with an unlocked default collection. Use the same application namespace and an existing owner-only directory across cooperating processes. The directory coordinates concurrent writes and contains no key bytes.
+
+```rust
+use bedplate_crypto::aead::Aes256Gcm;
+use bedplate_crypto_keystore::linux::{KeyId, SecretServiceKeyStore};
+use std::path::Path;
+
+let store = SecretServiceKeyStore::open("com.example.editor", Path::new("private-state"))?;
+let id: KeyId = "document-key-v1".parse()?;
+let encryption = Aes256Gcm::generate()?;
+let key = encryption.export_opening_key();
+store.insert(&id, key.expose_secret(), None)?;
+let record = store.load(&id)?;
+let opener = Aes256Gcm::opener(record.expose_secret())?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The backend negotiates the Secret Service encrypted session and selects the default collection. The Secret Service provider controls access, locking and encryption at rest. The namespace and key ID are searchable metadata, so keep them public. The backend checks both identifiers inside the stored record and rejects ambiguous matches. Initialize an unlocked collection before use. Choose a new ID to rotate a key, then remove the retired entry. The API is blocking and should run on a worker thread in asynchronous applications. [Secret Service specification](https://specifications.freedesktop.org/secret-service/latest/)
