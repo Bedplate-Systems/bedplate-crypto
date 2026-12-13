@@ -10,12 +10,36 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
+        include:
+          - os: ubuntu-24.04-arm
+            rust_host: aarch64-unknown-linux-gnu
+          - os: macos-15-intel
+            rust_host: x86_64-apple-darwin
+          - os: windows-11-arm
+            rust_host: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     env:
       AWS_LC_SYS_PREBUILT_NASM: "1"
     steps:
       - uses: actions/checkout@v4
+      - name: Select native Windows ARM64 toolchains
+        if: matrix.os == 'windows-11-arm'
+        shell: pwsh
+        run: |
+          rustup set default-host aarch64-pc-windows-msvc
+          rustup default stable-aarch64-pc-windows-msvc
+          'CMAKE_GENERATOR_PLATFORM=ARM64' >> $env:GITHUB_ENV
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - name: Verify native Rust host
+        if: matrix.rust_host != ''
+        shell: pwsh
+        env:
+          BP_EXPECTED_RUST_HOST: ${{ matrix.rust_host }}
+        run: |
+          $actual = rustc --print host-tuple
+          if ($actual -ne $env:BP_EXPECTED_RUST_HOST) {
+            throw "Expected $env:BP_EXPECTED_RUST_HOST, got $actual"
+          }
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked

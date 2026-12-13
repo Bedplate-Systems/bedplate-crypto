@@ -1,0 +1,5 @@
+self-hosted-runner:
+  # GitHub-hosted labels missing from older actionlint runner lists.
+  labels:
+    - macos-15-intel
+    - windows-11-arm
