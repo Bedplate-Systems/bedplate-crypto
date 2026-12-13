@@ -1,0 +1,18 @@
+[package]
+name = "bedplate-crypto-provider-rustcrypto"
+description = "Experimental portable post-quantum provider for Bedplate Crypto"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.87"
+license.workspace = true
+repository.workspace = true
+
+[features]
+wasm-js = ["getrandom/wasm_js"]
+
+[dependencies]
+bedplate-crypto.workspace = true
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+ml-kem = { version = "0.3.4", features = ["hazmat", "zeroize"] }
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+zeroize.workspace = true

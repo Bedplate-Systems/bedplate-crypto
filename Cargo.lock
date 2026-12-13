@@ -371,6 +371,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bedplate-crypto-provider-rustcrypto"
+version = "0.1.0"
+dependencies = [
+ "bedplate-crypto",
+ "getrandom 0.4.3",
+ "ml-dsa",
+ "ml-kem",
+ "zeroize",
+]
+
+[[package]]
 name = "bedplate-crypto-python"
 version = "0.1.0"
 dependencies = [
@@ -391,12 +402,8 @@ dependencies = [
 name = "bedplate-crypto-wasm"
 version = "0.1.0"
 dependencies = [
- "bedplate-crypto",
- "getrandom 0.4.3",
- "ml-dsa",
- "ml-kem",
+ "bedplate-crypto-provider-rustcrypto",
  "wasm-bindgen",
- "zeroize",
 ]
 
 [[package]]

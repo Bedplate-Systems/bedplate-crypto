@@ -2,7 +2,7 @@
 members = [
     "crates/bedplate-crypto", "crates/crypto-ffi", "crates/crypto-envelope", "crates/crypto-tls", "cli",
     "bindings/python", "bindings/typescript", "bindings/wasm",
-    "crates/provider-openssl", "crates/provider-oqs",
+    "crates/provider-openssl", "crates/provider-oqs", "crates/provider-rustcrypto",
     "crates/crypto-keystore",
     "benchmarks",
 ]

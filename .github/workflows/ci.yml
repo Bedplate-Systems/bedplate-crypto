@@ -166,6 +166,22 @@ jobs:
           name: wasm-sdk
           path: target/wasm-browser
           if-no-files-found: error
+  wasi:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_TARGET_WASM32_WASIP1_RUNNER: wasmtime
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add wasm32-wasip1
+      - name: Install checksum-verified Wasmtime
+        run: |
+          mkdir -p target/wasmtime
+          base=wasmtime-v48.0.11-x86_64-linux
+          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/v48.0.11/$base.tar.xz" -o "target/wasmtime/$base.tar.xz"
+          echo "662d75719d9619feb70f4b365592c195dc9f62adf9707d4c7f10b0feac938192  target/wasmtime/$base.tar.xz" | sha256sum --check
+          tar -xf "target/wasmtime/$base.tar.xz" -C target/wasmtime
+          echo "$PWD/target/wasmtime/$base" >> "$GITHUB_PATH"
+      - run: cargo test --locked --release -p bedplate-crypto-provider-rustcrypto --target wasm32-wasip1
   openssl:
     runs-on: ubuntu-24.04
     env:

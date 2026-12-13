@@ -19,3 +19,4 @@
 - Conan 2 recipe and vcpkg overlay for installing the C and C++ SDK.
 - Apple Keychain backend for versioned private-key records with expiry and create-only insertion.
 - Optional Linux Secret Service backend for versioned private-key records with expiry and create-only insertion.
+- Experimental portable RustCrypto provider shared by the browser SDK and Rust applications targeting WASI Preview 1.
