@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
 use std::sync::Barrier;
 
 #[test]
@@ -83,4 +84,35 @@ fn gnome_keyring_lifecycle() {
     store.remove(&id).unwrap();
     assert_eq!(store.remove(&id).unwrap_err().kind(), ErrorKind::NotFound);
     assert!(matches!(store.load(&id), Err(error) if error.kind() == ErrorKind::NotFound));
+}
+
+const RESTART_FIXTURE: &[u8] = b"\0private key across GNOME Keyring restart\xff";
+
+fn restart_store() -> (SecretServiceKeyStore, KeyId) {
+    let path = PathBuf::from(std::env::var_os("BP_KEYSTORE_TEST_LOCK").unwrap());
+    let store = SecretServiceKeyStore::open("com.example.persistence", &path).unwrap();
+    (store, "persistent-key".parse().unwrap())
+}
+
+#[test]
+#[ignore = "first phase of the isolated GNOME Keyring restart test"]
+fn gnome_keyring_write_before_restart() {
+    let (store, id) = restart_store();
+    store.insert(&id, RESTART_FIXTURE, None).unwrap();
+}
+
+#[test]
+#[ignore = "second phase of the isolated GNOME Keyring restart test"]
+fn gnome_keyring_reopen_after_restart_and_reject_locked_access() {
+    let (store, id) = restart_store();
+    assert_eq!(store.load(&id).unwrap().expose_secret(), RESTART_FIXTURE);
+
+    let service = SecretService::connect(EncryptionType::Dh).unwrap();
+    let collection = service.get_default_collection().unwrap();
+    collection.lock().unwrap();
+    assert!(matches!(store.load(&id), Err(error) if error.kind() == ErrorKind::PermissionDenied));
+    assert_eq!(
+        store.remove(&id).unwrap_err().kind(),
+        ErrorKind::PermissionDenied
+    );
 }
