@@ -45,7 +45,7 @@ Inserting an existing ID returns `AlreadyExists`. Use a new ID to rotate a key. 
 
 ## Linux Secret Service
 
-Enable the `secret-service` feature of `bedplate-crypto-keystore`. The process needs a user D-Bus session and a Secret Service provider with an unlocked default collection. Use the same application namespace and an existing owner-only directory across cooperating processes. The directory coordinates concurrent writes and contains no key bytes.
+Enable the `secret-service` feature of `bedplate-crypto-keystore`. The crate requires Rust 1.89 or newer. The process needs a user D-Bus session and a Secret Service provider with an unlocked default collection. Use the same application namespace and an existing owner-only directory across cooperating processes. The directory coordinates concurrent writes and contains no key bytes.
 
 ```rust
 use bedplate_crypto::aead::Aes256Gcm;
