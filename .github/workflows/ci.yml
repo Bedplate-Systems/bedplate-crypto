@@ -34,6 +34,40 @@ jobs:
           name: native-sdk-${{ matrix.os }}
           path: install
           if-no-files-found: error
+  cpp-packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: d07e37a8b507a250a09696253b41e1a82df0240e
+          path: target/cpp-packages/vcpkg
+      - name: Build and verify both Conan linkages
+        run: |
+          python -m pip install conan==2.35.0
+          conan profile detect
+          conan create . --test-folder=packaging/conan-test -s compiler.cppstd=17
+          conan create . --test-folder=packaging/conan-test -s compiler.cppstd=17 -o 'bedplate-crypto/*:shared=False'
+          conan cache save 'bedplate-crypto/0.1.0:*' --file=target/cpp-packages/conan-cache.tgz
+      - name: Build and verify the vcpkg overlay
+        run: |
+          vcpkg="$PWD/target/cpp-packages/vcpkg"
+          "$vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          "$vcpkg/vcpkg" install bedplate-crypto:x64-linux --overlay-ports="$PWD/packaging/vcpkg" --no-binarycaching
+          cmake -S tests/interoperability/installed -B target/cpp-packages/vcpkg-consumer +            -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$vcpkg/scripts/buildsystems/vcpkg.cmake" +            -DVCPKG_TARGET_TRIPLET=x64-linux
+          cmake --build target/cpp-packages/vcpkg-consumer
+          ctest --test-dir target/cpp-packages/vcpkg-consumer --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpp-package-distributions-linux
+          path: |
+            target/cpp-packages/conan-cache.tgz
+            target/cpp-packages/vcpkg/packages/bedplate-crypto_x64-linux
+          if-no-files-found: error
   bindings:
     strategy:
       fail-fast: false

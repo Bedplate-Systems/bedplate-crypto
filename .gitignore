@@ -14,3 +14,6 @@
 /fuzz/target/
 /fuzz/corpus/
 /fuzz/artifacts/
+/packaging/conan-test/build/
+/packaging/conan-test/target/
+/packaging/conan-test/CMakeUserPresets.json

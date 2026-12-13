@@ -5,6 +5,12 @@ include(GNUInstallDirs)
 include(CTest)
 include(CMakePackageConfigHelpers)
 
+option(BP_INSTALL_STATIC "Install the static C ABI library" ON)
+option(BP_INSTALL_SHARED "Install the shared C ABI library" ON)
+if(NOT BP_INSTALL_STATIC AND NOT BP_INSTALL_SHARED)
+    message(FATAL_ERROR "Enable at least one Bedplate Crypto library linkage")
+endif()
+
 find_program(CARGO cargo REQUIRED)
 set(BP_TARGET "${CMAKE_BINARY_DIR}/cargo")
 set(BP_RELEASE "${BP_TARGET}/release")
@@ -24,15 +30,17 @@ add_custom_target(bp_native ALL
     BYPRODUCTS "${BP_STATIC}" "${BP_SHARED}" ${BP_IMPORT}
     VERBATIM)
 
-install(FILES "${BP_STATIC}" DESTINATION "${CMAKE_INSTALL_LIBDIR}")
-if(WIN32)
+if(BP_INSTALL_STATIC)
+    install(FILES "${BP_STATIC}" DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+endif()
+if(BP_INSTALL_SHARED AND WIN32)
     install(FILES "${BP_SHARED}" DESTINATION "${CMAKE_INSTALL_BINDIR}")
     install(FILES "${BP_IMPORT}" DESTINATION "${CMAKE_INSTALL_LIBDIR}")
-else()
+elseif(BP_INSTALL_SHARED)
     install(FILES "${BP_SHARED}" DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 endif()
 install(DIRECTORY bindings/c/include/ bindings/cpp/include/ DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-set(BP_CMAKE_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/BedplateCrypto")
+set(BP_CMAKE_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/BedplateCrypto" CACHE STRING "CMake package install directory")
 configure_package_config_file(cmake/BedplateCryptoConfig.cmake.in
     "${CMAKE_CURRENT_BINARY_DIR}/BedplateCryptoConfig.cmake"
     INSTALL_DESTINATION "${BP_CMAKE_DIR}"

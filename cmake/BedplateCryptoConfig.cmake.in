@@ -1,5 +1,18 @@
 @PACKAGE_INIT@
 if(NOT TARGET Bedplate::Crypto)
+    if(NOT DEFINED BedplateCrypto_USE_STATIC_LIBS)
+        if(@BP_INSTALL_SHARED@)
+            set(BedplateCrypto_USE_STATIC_LIBS OFF)
+        else()
+            set(BedplateCrypto_USE_STATIC_LIBS ON)
+        endif()
+    endif()
+    if((BedplateCrypto_USE_STATIC_LIBS AND NOT @BP_INSTALL_STATIC@) OR
+       (NOT BedplateCrypto_USE_STATIC_LIBS AND NOT @BP_INSTALL_SHARED@))
+        set(BedplateCrypto_FOUND FALSE)
+        set(BedplateCrypto_NOT_FOUND_MESSAGE "This package lacks the requested library linkage")
+        return()
+    endif()
     if(BedplateCrypto_USE_STATIC_LIBS)
         add_library(Bedplate::Crypto STATIC IMPORTED)
         set_target_properties(Bedplate::Crypto PROPERTIES

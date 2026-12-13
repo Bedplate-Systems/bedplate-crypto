@@ -16,6 +16,37 @@ find_package(BedplateCrypto CONFIG REQUIRED)
 target_link_libraries(my_application PRIVATE Bedplate::Crypto)
 ```
 
+## Conan 2
+
+Install Rust, CMake and a native C/C++ toolchain before creating the package from the repository root.
+
+```sh
+conan profile detect
+conan create . --test-folder=packaging/conan-test -s compiler.cppstd=17
+conan create . --test-folder=packaging/conan-test -s compiler.cppstd=17 -o 'bedplate-crypto/*:shared=False'
+```
+
+In the consumer, require `bedplate-crypto/0.1.0` and use the `CMakeToolchain` generator with the `find_package` call above. The recipe uses native Release builds and defaults to shared linkage. On Windows use MSVC with the dynamic C runtime for either library linkage. Install NASM for the Windows x64 AWS-LC build or opt in to its prebuilt assembler objects with `AWS_LC_SYS_PREBUILT_NASM=1`.
+
+## vcpkg
+
+Install the SDK from the checkout as an [overlay port](https://learn.microsoft.com/en-us/vcpkg/concepts/overlay-ports). Choose a native triplet such as `x64-windows` for the shared DLL, `x64-windows-static-md` for the static library with dynamic CRT, or `x64-linux` for the static archive.
+
+```sh
+vcpkg install bedplate-crypto:x64-windows --overlay-ports=packaging/vcpkg --no-binarycaching
+```
+
+Configure the CMake consumer with the vcpkg toolchain and the same triplet. The port installs one optimized Rust build for all consumer configurations. Remove an existing vcpkg installation of this port before rebuilding from a newer checkout of the same version. Both package managers expose the C and C++ headers and the `Bedplate::Crypto` target. A static-only installation selects static linkage automatically.
+
+On Windows, pass the Rust binary directory through vcpkg's clean build environment. This example uses the AWS-LC prebuilt assembler objects for x64.
+
+```powershell
+$env:BP_RUST_BIN = Split-Path (rustup which cargo)
+$env:AWS_LC_SYS_PREBUILT_NASM = '1'
+$env:VCPKG_KEEP_ENV_VARS = 'BP_RUST_BIN;AWS_LC_SYS_PREBUILT_NASM'
+vcpkg install bedplate-crypto:x64-windows --overlay-ports=packaging/vcpkg --no-binarycaching
+```
+
 ## C ABI v1
 
 The [generated header](../bindings/c/include/bedplate_crypto.h) defines function signatures, byte sizes and stable status codes. See the [C example](../tests/interoperability/native.c) for the complete ML-KEM round trip.

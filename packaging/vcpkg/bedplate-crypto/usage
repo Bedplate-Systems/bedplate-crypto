@@ -1,0 +1,4 @@
+bedplate-crypto provides the CMake target Bedplate::Crypto.
+
+    find_package(BedplateCrypto CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE Bedplate::Crypto)

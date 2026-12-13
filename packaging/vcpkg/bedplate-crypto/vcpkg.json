@@ -1,0 +1,11 @@
+{
+  "name": "bedplate-crypto",
+  "version": "0.1.0",
+  "description": "Classical and post-quantum cryptography with a native C and C++ SDK",
+  "homepage": "https://github.com/Bedplate-Systems/bedplate-crypto",
+  "license": "MIT OR Apache-2.0",
+  "supports": "!mingw & !uwp & (windows | linux | osx)",
+  "dependencies": [
+    { "name": "vcpkg-cmake", "host": true }
+  ]
+}
